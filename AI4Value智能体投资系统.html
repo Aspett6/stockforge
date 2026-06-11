@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>股弈 StockForge · A股智能投资</title>
+<!--
+  ==================== Netlify部署指南 ====================
+  【方式一】在netlify.toml中设置：
+    修改 VITE_DEEPSEEK_KEY = "你的真实Key"
+  【方式二】在Netlify后台设置环境变量 VITE_DEEPSEEK_KEY
+  【方式三】浏览器控制台: localStorage.setItem('deepseek_api_key','sk-xxx')
+  ========================================================
+-->
+<style>
+/* ══════════════════════════════════════════
+   股弈 StockForge Design System v4.0
+   ══════════════════════════════════════════ */
+:root {
+  --bg:         #030711;
+  --bg-card:    #080d1a;
+  --border:     #192233;
+  --border-lit: #253352;
+  --cyan:       #38bdf8;
+  --cyan-dim:   #0e7490;
+  --purple:     #a78bfa;
+  --purple-dim: #6d28d9;
+  --green:      #34d399;
+  --green-dim:  #059669;
+  --red:        #f87171;
+  --amber:      #fbbf24;
+  --text:       #cbd5e1;
+  --text-hi:    #f1f5f9;
+  --muted:      #64748b;
+  --radius:     8px;
+  --radius-sm:  5px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Ambient glow background */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 800px 600px at 20% 10%, rgba(56,189,248,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 700px 500px at 80% 50%, rgba(167,139,250,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 600px 400px at 50% 90%, rgba(52,211,153,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse 500px 300px at 60% 30%, rgba(56,189,248,0.03) 0%, transparent 50%);
+}
+
+/* Grid pattern overlay */
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.025;
+  background-image:
+    linear-gradient(rgba(56,189,248,0.3) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,189,248,0.3) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+.container { max-width: 1260px; margin: 0 auto; padding: 0 20px 20px; position: relative; z-index: 1; }
+
+/* ── Top Bar ── */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px 16px; padding: 10px 18px; margin: 12px 0 16px;
+  background: rgba(8,13,26,0.9); backdrop-filter: blur(20px);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+}
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.topbar-brand {
+  font-weight: 800; font-size: 14px; letter-spacing: 0.02em;
+  background: linear-gradient(135deg, var(--cyan), #818cf8, var(--purple));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.topbar-divider { width: 1px; height: 18px; background: var(--border); border-radius: 1px; }
+.topbar-cash { font-weight: 700; color: var(--cyan); font-size: 13px; font-family: "SF Mono","Cascadia Code",Consolas,monospace; }
+.topbar-btn {
+  padding: 4px 10px; border-radius: 5px; border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03); color: var(--muted); font-size: 11px;
+  cursor: pointer; transition: all .2s; white-space: nowrap; font-family: inherit;
+}
+.topbar-btn:hover { border-color: var(--border-lit); color: var(--text); background: rgba(255,255,255,0.06); }
+.api-inline { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ── Cards ── */
+.glass-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  transition: border-color .25s, box-shadow .25s;
+  position: relative;
+  overflow: hidden;
+}
+.glass-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+  pointer-events: none;
+}
+.glass-card:hover { border-color: var(--border-lit); box-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+.glass-card h3 {
+  font-size: 13px; font-weight: 600; color: var(--text-hi);
+  margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  letter-spacing: 0.01em;
+}
+.glass-card h3 .sub { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: auto; }
+.glass-card h3 .icon { font-size: 15px; }
+
+/* ── Grid ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+/* ── Buttons ── */
+.cyber-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 500;
+  border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+  color: var(--text); cursor: pointer; white-space: nowrap;
+  transition: all .2s; font-family: inherit;
+}
+.cyber-btn:hover { border-color: var(--border-lit); background: rgba(255,255,255,0.06); transform: translateY(-1px); }
+.cyber-btn:active { transform: translateY(0); }
+.cyber-btn.primary {
+  background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(167,139,250,0.15));
+  border-color: rgba(56,189,248,0.35); color: var(--cyan); font-weight: 600;
+  box-shadow: 0 0 20px rgba(56,189,248,0.08);
+}
+.cyber-btn.primary:hover {
+  background: linear-gradient(135deg, rgba(56,189,248,0.3), rgba(167,139,250,0.22));
+  box-shadow: 0 0 28px rgba(56,189,248,0.15);
+}
+/* Color accent buttons */
+.cyber-btn.btn-red { border-color: rgba(248,113,113,0.2); color: var(--red); }
+.cyber-btn.btn-red:hover { border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.06); }
+.cyber-btn.btn-green { border-color: rgba(52,211,153,0.2); color: var(--green); }
+.cyber-btn.btn-green:hover { border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.06); }
+.cyber-btn.btn-amber { border-color: rgba(251,191,36,0.2); color: var(--amber); }
+.cyber-btn.btn-amber:hover { border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.06); }
+.cyber-btn.btn-cyan { border-color: rgba(56,189,248,0.2); color: var(--cyan); }
+.cyber-btn.btn-cyan:hover { border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.06); }
+.cyber-btn.btn-purple { border-color: rgba(167,139,250,0.2); color: var(--purple); }
+.cyber-btn.btn-purple:hover { border-color: rgba(167,139,250,0.4); background: rgba(167,139,250,0.06); }
+
+/* ── Badges ── */
+.badge {
+  display: inline-block; padding: 3px 9px; border-radius: 12px;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.03em;
+}
+.badge-cyan { background: rgba(56,189,248,0.15); color: var(--cyan); }
+.badge-purple { background: rgba(167,139,250,0.15); color: var(--purple); }
+.badge-green { background: rgba(52,211,153,0.15); color: var(--green); }
+.badge-red { background: rgba(248,113,113,0.15); color: var(--red); }
+.badge-amber { background: rgba(251,191,36,0.15); color: var(--amber); }
+
+/* ── Stat Cards ── */
+.stat-card {
+  text-align: center; padding: 16px 10px 14px;
+  background: rgba(255,255,255,0.02); border: 1px solid transparent;
+  border-radius: 10px; transition: all .25s; position: relative; overflow: hidden;
+}
+.stat-card::after {
+  content: ''; position: absolute; bottom: 0; left: 20%; right: 20%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+  transition: all .25s;
+}
+.stat-card:hover { border-color: var(--border); background: rgba(255,255,255,0.04); }
+.stat-card:hover::after { left: 10%; right: 10%; }
+.stat-card .value { font-size: 24px; font-weight: 700; color: var(--text-hi); line-height: 1.2; }
+.stat-card .label { font-size: 10px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* ── Scroll ── */
+.scroll-y { max-height: 320px; overflow-y: auto; }
+.scroll-y::-webkit-scrollbar { width: 4px; }
+.scroll-y::-webkit-scrollbar-track { background: transparent; }
+.scroll-y::-webkit-scrollbar-thumb { background: var(--border-lit); border-radius: 2px; }
+
+/* ── Utilities ── */
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.flex-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.flex-col { display: flex; flex-direction: column; gap: 6px; }
+.text-xs { font-size: 11px; }
+.text-muted { color: var(--muted); }
+.mt-2 { margin-top: 10px; }
+.mt-3 { margin-top: 14px; }
+.mb-2 { margin-bottom: 10px; }
+.mb-3 { margin-bottom: 14px; }
+.pt-2 { padding-top: 10px; }
+.border-t { border-top: 1px solid var(--border); }
+.text-center { text-align: center; }
+.font-mono { font-family: "SF Mono","Cascadia Code",Consolas,monospace; }
+.highlight { color: var(--cyan); font-weight: 600; }
+
+/* ── Tags ── */
+.tag {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 3px 8px; border-radius: 5px; font-size: 10.5px; font-weight: 500;
+}
+.tag-stock { background: rgba(56,189,248,0.12); color: var(--cyan); }
+.tag-etf { background: rgba(167,139,250,0.12); color: var(--purple); border: 1px solid rgba(167,139,250,0.15); }
+
+/* ── Progress ── */
+.progress-bar {
+  height: 6px; background: rgba(255,255,255,0.04);
+  border-radius: 3px; overflow: hidden; position: relative;
+}
+.progress-fill { height: 100%; border-radius: 3px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+
+/* ── Allocation Row ── */
+.allocation-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; background: rgba(255,255,255,0.015);
+  border-radius: 8px; margin-bottom: 4px; font-size: 12px;
+  transition: all .2s; border: 1px solid transparent;
+}
+.allocation-row:hover { background: rgba(255,255,255,0.04); border-color: var(--border); }
+.allocation-row .code { width: 70px; font-family: monospace; font-weight: 600; font-size: 12px; }
+.allocation-row .name { width: 90px; color: var(--muted); font-size: 11px; }
+.allocation-row .bar-wrap { flex: 1; min-width: 60px; }
+
+/* ── Toast ── */
+.toast {
+  position: fixed; top: 20px; right: 20px; padding: 12px 20px;
+  border-radius: 10px; font-size: 13px; z-index: 9999; font-weight: 500;
+  animation: slideIn .3s ease; pointer-events: none;
+  backdrop-filter: blur(12px); box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.toast-success { background: rgba(52,211,153,0.85); color: #022c22; }
+.toast-error { background: rgba(248,113,113,0.9); color: #fff; }
+.toast-info { background: rgba(56,189,248,0.88); color: #0c1929; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(20px) scale(0.95); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.animate-pulse { animation: pulse 2.5s ease-in-out infinite; }
+
+/* ── API Dot ── */
+.api-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.api-dot-connected { background: var(--green); box-shadow: 0 0 10px var(--green), 0 0 20px rgba(52,211,153,0.3); }
+.api-dot-default { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+/* ── Log ── */
+.log-entry {
+  font-size: 11px; font-family: "SF Mono","Cascadia Code",Consolas,monospace;
+  padding: 3px 10px; border-radius: 4px; line-height: 1.7;
+}
+.log-time { color: var(--muted); }
+.log-info { color: var(--text); }
+.log-success { color: var(--green); }
+.log-warn { color: var(--amber); }
+.log-error { color: var(--red); }
+
+/* ── Signal Row ── */
+.signal-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 14px; background: rgba(255,255,255,0.015);
+  border-radius: 8px; margin-bottom: 4px; font-size: 12px;
+  transition: all .2s; border: 1px solid transparent;
+}
+.signal-row:hover { background: rgba(255,255,255,0.04); border-color: var(--border); }
+
+/* ── Strategy Row ── */
+.strat-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; background: rgba(255,255,255,0.015);
+  border-radius: 8px; font-size: 12px; margin-bottom: 3px;
+  transition: all .2s; border: 1px solid transparent;
+}
+.strat-row:hover { border-color: var(--border); }
+
+/* ── Empty state ── */
+.empty-state {
+  text-align: center; padding: 28px 0; color: var(--muted); font-size: 12px;
+  opacity: 0.6;
+}
+
+/* ── History item ── */
+.hist-item {
+  background: rgba(255,255,255,0.015); border-radius: 8px; padding: 10px 14px;
+  margin-bottom: 5px; font-size: 11px; border: 1px solid transparent; transition: all .2s;
+}
+.hist-item:hover { background: rgba(255,255,255,0.03); border-color: var(--border); }
+
+/* ── AI Rec Card ── */
+.ai-rec-card {
+  background: rgba(56,189,248,0.04); border: 1px solid rgba(56,189,248,0.1);
+  border-radius: 6px; padding: 7px 12px; margin-bottom: 4px; font-size: 11px;
+}
+
+/* ── Market Overview ── */
+.mkt-idx-row {
+  display: flex; gap: 10px; margin-bottom: 10px;
+}
+.mkt-idx {
+  flex: 1; text-align: center; padding: 10px 6px 8px;
+  background: rgba(255,255,255,0.02); border-radius: 8px;
+  border: 1px solid transparent; transition: all .2s;
+}
+.mkt-idx:hover { border-color: var(--border); background: rgba(255,255,255,0.04); }
+.mkt-idx .idx-name { font-size: 10px; color: var(--muted); letter-spacing: 0.03em; }
+.mkt-idx .idx-price { font-size: 16px; font-weight: 700; color: var(--text-hi); font-family: "SF Mono","Cascadia Code",Consolas,monospace; margin: 2px 0; }
+.mkt-idx .idx-chg { font-size: 11px; font-weight: 600; }
+.mkt-idx .idx-chg.up { color: var(--green); }
+.mkt-idx .idx-chg.down { color: var(--red); }
+.mkt-sect-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; letter-spacing: 0.03em; }
+.mkt-sect-row { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 10px; }
+.mkt-sect-row .sect-name { width: 48px; color: var(--text); flex-shrink: 0; }
+.mkt-sect-row .sect-bar-wrap { flex: 1; height: 4px; background: rgba(255,255,255,0.04); border-radius: 2px; overflow: hidden; }
+.mkt-sect-row .sect-bar { height: 100%; border-radius: 2px; transition: width .6s ease; }
+.mkt-sect-row .sect-val { width: 36px; text-align: right; font-weight: 600; font-family: monospace; flex-shrink: 0; }
+
+/* ── Top Movers ── */
+.mover-head { font-size: 10px; color: var(--muted); margin-bottom: 4px; letter-spacing: 0.03em; display:flex; justify-content:space-between; }
+.mover-row {
+  display: flex; align-items: center; gap: 8px; padding: 4px 6px;
+  border-radius: 4px; font-size: 10px; margin-bottom: 1px; transition: background .15s;
+}
+.mover-row:hover { background: rgba(255,255,255,0.03); }
+.mover-code { width: 52px; font-family: monospace; font-weight: 600; font-size: 10px; flex-shrink: 0; }
+.mover-name { width: 56px; color: var(--muted); flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mover-price { width: 52px; text-align: right; font-family: monospace; font-size: 10px; flex-shrink: 0; color: var(--text); }
+.mover-chg { width: 48px; text-align: right; font-weight: 600; font-family: monospace; font-size: 10px; flex-shrink: 0; }
+.mover-chg.up { color: var(--green); }
+.mover-chg.down { color: var(--red); }
+
+/* ── Config Sliders ── */
+.cfg-slider {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+  background: var(--border); border-radius: 2px; outline: none; cursor: pointer;
+}
+.cfg-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--cyan); border: 2px solid var(--bg); cursor: pointer;
+  box-shadow: 0 0 8px rgba(56,189,248,0.3);
+}
+.cfg-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+/* ── News Feed ── */
+.news-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 10px; border-radius: 6px; margin-bottom: 3px;
+  font-size: 11px; line-height: 1.5; transition: background .15s;
+  border: 1px solid transparent;
+}
+.news-item:hover { background: rgba(255,255,255,0.03); border-color: var(--border); }
+.news-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+.news-dot-hot { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.news-dot-bull { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.news-dot-info { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+.news-tag { font-size: 9px; padding: 1px 5px; border-radius: 3px; font-weight: 600; white-space: nowrap; }
+.news-tag-red { background: rgba(248,113,113,0.15); color: var(--red); }
+.news-tag-green { background: rgba(52,211,153,0.15); color: var(--green); }
+.news-tag-cyan { background: rgba(56,189,248,0.15); color: var(--cyan); }
+
+/* ── Footer ── */
+.footer-note { text-align: center; padding: 16px; font-size: 11px; color: var(--muted); opacity: 0.5; }
+
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .topbar { flex-direction: column; align-items: stretch; }
+  .topbar-left, .topbar-right { justify-content: center; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ============ TOP BAR ============ -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-brand">股弈</span>
+      <span class="topbar-divider">|</span>
+      <span class="api-inline">
+        <span class="api-dot animate-pulse" id="apiDot"></span>
+        <span id="apiLabel" style="font-size:11px;"></span>
+      </span>
+      <span class="topbar-divider">|</span>
+      <button class="topbar-btn" onclick="exportAllData()">导出</button>
+      <button class="topbar-btn" onclick="document.getElementById('importFile').click()">导入</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importAllData(event)">
+    </div>
+    <div class="topbar-right">
+      <span class="text-xs text-muted">🕐 <span id="clock">--</span></span>
+      <span class="text-xs text-muted">📅 <span id="simDate">--</span></span>
+      <span class="topbar-cash" style="font-size:12px;">💰 <span id="topCash">200,000</span></span>
+    </div>
+  </div>
+
+  <!-- ============ MAIN GRID ============ -->
+  <div class="grid-2">
+    <!-- LEFT -->
+    <div style="display:flex;flex-direction:column;">
+      <!-- Strategy Config + Status -->
+      <div class="glass-card">
+        <div class="flex-between" style="margin-bottom:8px;">
+          <h3 style="margin:0;">⚙️ 策略引擎</h3>
+          <div class="flex-wrap gap-2">
+            <button class="cyber-btn" onclick="toggleConfig()" id="btnCfg" style="font-size:11px;">🔧 参数</button>
+            <button class="cyber-btn primary" onclick="runAllStrategies()" id="btnRun">▶ 运行分析</button>
+          </div>
+        </div>
+        <!-- Config Panel (collapsible) -->
+        <div id="configPanel" style="display:none;padding:10px 12px;background:rgba(0,0,0,0.2);border-radius:8px;margin-bottom:8px;">
+          <div class="flex-between mb-2"><span class="text-xs text-muted">DeepSeek权重</span><span class="text-xs highlight font-mono" id="cfgDsW">40%</span></div>
+          <input type="range" min="0" max="100" value="40" class="cfg-slider" id="cfgDsWeight" oninput="updateConfig()">
+
+          <div class="flex-between mb-1 mt-2"><span class="text-xs text-muted">策略资金分配</span><span class="text-xs text-muted font-mono" id="cfgSum">100%</span></div>
+          <div class="grid-2" style="gap:8px 12px;">
+            <div><div class="flex-between"><span class="text-xs text-muted">趋势跟随</span><span class="text-xs font-mono" id="cfgTrV">35%</span></div><input type="range" min="0" max="60" value="35" class="cfg-slider cfg-alloc" oninput="updateConfig()"></div>
+            <div><div class="flex-between"><span class="text-xs text-muted">均值回归</span><span class="text-xs font-mono" id="cfgMrV">20%</span></div><input type="range" min="0" max="60" value="20" class="cfg-slider cfg-alloc" oninput="updateConfig()"></div>
+            <div><div class="flex-between"><span class="text-xs text-muted">低波动</span><span class="text-xs font-mono" id="cfgLvV">15%</span></div><input type="range" min="0" max="60" value="15" class="cfg-slider cfg-alloc" oninput="updateConfig()"></div>
+            <div><div class="flex-between"><span class="text-xs text-muted">行业轮动</span><span class="text-xs font-mono" id="cfgSrV">15%</span></div><input type="range" min="0" max="60" value="15" class="cfg-slider cfg-alloc" oninput="updateConfig()"></div>
+            <div><div class="flex-between"><span class="text-xs text-muted">事件驱动</span><span class="text-xs font-mono" id="cfgEdV">15%</span></div><input type="range" min="0" max="60" value="15" class="cfg-slider cfg-alloc" oninput="updateConfig()"></div>
+          </div>
+
+          <div class="border-t mt-2 pt-2">
+            <div class="grid-2" style="gap:6px 12px;">
+              <div><div class="flex-between"><span class="text-xs text-muted">RSI超卖线</span><span class="text-xs font-mono" id="cfgRsiV">35</span></div><input type="range" min="20" max="45" value="35" class="cfg-slider" oninput="updateConfig()"></div>
+              <div><div class="flex-between"><span class="text-xs text-muted">RSI超买线</span><span class="text-xs font-mono" id="cfgRsiOV">70</span></div><input type="range" min="55" max="85" value="70" class="cfg-slider" oninput="updateConfig()"></div>
+              <div><div class="flex-between"><span class="text-xs text-muted">波动率上限</span><span class="text-xs font-mono" id="cfgVolV">5</span></div><input type="range" min="2" max="10" value="5" step="0.5" class="cfg-slider" oninput="updateConfig()"></div>
+              <div><div class="flex-between"><span class="text-xs text-muted">成交量阈值(万)</span><span class="text-xs font-mono" id="cfgVolMV">5000</span></div><input type="range" min="1000" max="20000" value="5000" step="500" class="cfg-slider" oninput="updateConfig()"></div>
+            </div>
+          </div>
+        </div>
+        <!-- Strategy Status -->
+        <div class="flex-col" id="strategyStatus" style="gap:2px;">
+          <div class="text-xs text-muted" style="padding:6px 0;">等待运行...</div>
+        </div>
+      </div>
+
+      <!-- Allocation Result (fills remaining space) -->
+      <div class="glass-card" id="allocationPanel" style="flex:1;display:flex;flex-direction:column;">
+        <h3 style="margin-top:0;">📋 投资组合配置
+          <span class="sub">
+            <button class="cyber-btn btn-green" onclick="copyAllocationJson()" id="btnCopyAlloc" style="display:none;">📋 复制JSON</button>
+          </span>
+        </h3>
+        <div id="allocationResult">
+          <div class="text-xs text-muted text-center" style="padding:24px 0;color:var(--muted);font-size:12px;">尚未生成投资建议</div>
+        </div>
+        <div class="flex-between mt-3 pt-2 border-t" id="allocationSummary" style="display:none;font-size:11px;">
+          <span class="text-muted">持仓 <span id="totalInvested" class="highlight">¥0</span></span>
+          <span class="text-muted">现金 <span id="cashReserve" class="highlight">¥0</span></span>
+          <span class="text-muted">利用率 <span id="usageRate" style="color:var(--text-bright);">0%</span></span>
+        </div>
+        <!-- Top Movers -->
+        <div id="topMovers" style="padding-top:12px;">
+          <div class="text-xs text-muted text-center">加载中...</div>
+        </div>
+        <!-- Market Overview (always visible, fills bottom) -->
+        <div id="marketOverview" style="padding-top:12px;border-top:1px solid var(--border);">
+          <div class="text-xs text-muted text-center">加载中...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div style="display:flex;flex-direction:column;">
+      <!-- Quick Stats -->
+      <div class="glass-card">
+        <h3 style="margin-top:0;">📊 系统概览</h3>
+        <div class="grid-4">
+          <div class="stat-card">
+            <div class="value" style="color:var(--cyan);" id="statCalls">0</div>
+            <div class="label">API调用</div>
+          </div>
+          <div class="stat-card">
+            <div class="value" style="color:var(--green);" id="statSuccess">0%</div>
+            <div class="label">成功率</div>
+          </div>
+          <div class="stat-card">
+            <div class="value" style="color:var(--purple);" id="statTokens">0</div>
+            <div class="label">平均Token</div>
+          </div>
+          <div class="stat-card">
+            <div class="value" style="color:var(--amber);" id="statDecisions">0</div>
+            <div class="label">决策记录</div>
+          </div>
+        </div>
+        <div class="mt-3">
+          <div class="flex-between text-xs text-muted mb-2">
+            <span>资金利用率</span>
+            <span id="usageRate2">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="usageBar" style="width:0%;background:linear-gradient(90deg,var(--cyan),var(--purple));"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="glass-card">
+        <div class="flex-between" style="margin-bottom:12px;">
+          <h3 style="margin:0;">📜 历史决策记录</h3>
+          <div class="flex-wrap gap-2">
+            <button class="cyber-btn btn-red" onclick="clearHistory()">清空</button>
+            <button class="cyber-btn btn-amber" onclick="exportHistoryCSV()">CSV</button>
+          </div>
+        </div>
+        <div class="scroll-y" id="historyList" style="max-height:220px;">
+          <div class="text-xs text-muted text-center" style="padding:20px;">暂无历史记录</div>
+        </div>
+      </div>
+
+      <!-- Market News Feed -->
+      <div class="glass-card" id="newsPanel" style="flex-shrink:0;">
+        <h3 style="margin-top:0;">📰 市场快讯</h3>
+        <div id="newsFeed">
+          <div class="text-xs text-muted text-center" style="padding:8px 0;">等待数据...</div>
+        </div>
+      </div>
+
+      <!-- Bottom-aligned pair: Strategy Log + AI Analysis -->
+      <div style="margin-top:auto;">
+        <div class="glass-card">
+          <h3 style="margin-top:0;">📋 策略执行日志</h3>
+          <div id="strategyLog" class="scroll-y" style="max-height:140px;background:rgba(0,0,0,0.25);border-radius:var(--radius-sm);padding:8px 6px;">
+            <div class="log-entry"><span class="log-time">--:--:--</span> <span class="log-info">等待策略执行...</span></div>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <h3 style="margin-top:0;">🤖 AI 市场分析 <span style="font-size:11px;color:var(--muted);font-weight:400;">DeepSeek</span></h3>
+          <div id="aiAnalysis">
+            <div class="text-xs text-muted text-center" style="padding:16px;">等待 AI 分析结果...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Signal Panel -->
+  <div class="glass-card">
+    <h3 style="margin-top:0;">📈 策略信号面板</h3>
+    <div id="signalPanel">
+      <div class="text-xs text-muted text-center" style="padding:16px;">等待策略信号...</div>
+    </div>
+  </div>
+
+  <!-- Output Preview -->
+  <div class="glass-card" id="jsonPreview" style="display:none;">
+    <div class="flex-between mb-3">
+      <h3 style="margin:0;">📝 系统输出JSON</h3>
+      <div class="flex-wrap gap-2">
+        <button class="cyber-btn btn-cyan" onclick="copyAllocationJson()">📋 复制</button>
+      </div>
+    </div>
+    <pre id="jsonOutput" class="font-mono text-xs" style="background:var(--bg);padding:12px;border-radius:var(--radius);overflow-x:auto;color:var(--green);line-height:1.6;"></pre>
+  </div>
+
+  <div style="text-align:center;padding:12px;font-size:11px;color:var(--muted);">
+    股弈 StockForge · DeepSeek AI · v3.2
+  </div>
+</div>
+
+<div id="toastContainer"></div>
+
+<script>
+// ==================== DeepSeek API 配置（支持Netlify环境变量） ====================
+var DEEPSEEK_CONFIG = (function() {
+  var key = '';
+
+  try { if (typeof window !== 'undefined') { key = window.VITE_DEEPSEEK_KEY || window.DEEPSEEK_KEY || ''; } } catch(e) {}
+  try { if (!key && typeof process !== 'undefined' && process.env) { key = process.env.VITE_DEEPSEEK_KEY || process.env.DEEPSEEK_KEY || ''; } } catch(e) {}
+  if (!key) { try { key = localStorage.getItem('deepseek_api_key') || ''; } catch(e) {} }
+  if (!key) { key = '__DEEPSEEK_API_KEY__'; }
+
+  return { apiKey: key, baseUrl: 'https://api.deepseek.com/v1/chat/completions', model: 'deepseek-chat', enabled: true };
+})();
+
+console.log('🔑 DeepSeek API配置状态:', {
+  hasRealKey: DEEPSEEK_CONFIG.apiKey && DEEPSEEK_CONFIG.apiKey.indexOf('test-key-for-development') === -1,
+  keyPrefix: DEEPSEEK_CONFIG.apiKey ? DEEPSEEK_CONFIG.apiKey.substring(0, 15) + '...' : 'none',
+  source: (function() {
+    if (typeof window !== 'undefined' && (window.VITE_DEEPSEEK_KEY || window.DEEPSEEK_KEY)) return 'env(window)';
+    if (typeof process !== 'undefined' && process.env && (process.env.VITE_DEEPSEEK_KEY || process.env.DEEPSEEK_KEY)) return 'env(process)';
+    try { if (localStorage.getItem('deepseek_api_key')) return 'localStorage'; } catch(e) {}
+    return '默认测试Key';
+  })()
+});
+
+// ==================== 股票池 & ETF池 ====================
+var STOCK_POOL = [
+  { code: '600519', name: '贵州茅台', sector: '消费', type: 'stock' },
+  { code: '000858', name: '五粮液',   sector: '消费', type: 'stock' },
+  { code: '600036', name: '招商银行', sector: '金融', type: 'stock' },
+  { code: '601318', name: '中国平安', sector: '金融', type: 'stock' },
+  { code: '600276', name: '恒瑞医药', sector: '医药', type: 'stock' },
+  { code: '300760', name: '迈瑞医疗', sector: '医药', type: 'stock' },
+  { code: '000333', name: '美的集团', sector: '家电', type: 'stock' },
+  { code: '600887', name: '伊利股份', sector: '消费', type: 'stock' },
+  { code: '601398', name: '工商银行', sector: '金融', type: 'stock' },
+  { code: '600030', name: '中信证券', sector: '金融', type: 'stock' },
+  { code: '300750', name: '宁德时代', sector: '新能源', type: 'stock' },
+  { code: '002594', name: '比亚迪',   sector: '新能源', type: 'stock' },
+  { code: '601012', name: '隆基绿能', sector: '新能源', type: 'stock' },
+  { code: '600809', name: '山西汾酒', sector: '消费', type: 'stock' },
+  { code: '000568', name: '泸州老窖', sector: '消费', type: 'stock' },
+  { code: '600900', name: '长江电力', sector: '公用事业', type: 'stock' },
+  { code: '601899', name: '紫金矿业', sector: '有色', type: 'stock' },
+  { code: '600585', name: '海螺水泥', sector: '建材', type: 'stock' },
+  { code: '000002', name: '万科A',    sector: '地产', type: 'stock' },
+  { code: '002415', name: '海康威视', sector: '科技', type: 'stock' },
+];
+
+var ETF_POOL = [
+  { code: '510050', name: '上证50ETF',       sector: '宽基' },
+  { code: '510300', name: '沪深300ETF',      sector: '宽基' },
+  { code: '510500', name: '中证500ETF',      sector: '宽基' },
+  { code: '159915', name: '创业板ETF',       sector: '宽基' },
+  { code: '588000', name: '科创50ETF',       sector: '宽基' },
+  { code: '512880', name: '证券ETF',         sector: '行业' },
+  { code: '512800', name: '银行ETF',         sector: '行业' },
+  { code: '512690', name: '酒ETF',           sector: '行业' },
+  { code: '512010', name: '医药ETF',         sector: '行业' },
+  { code: '516160', name: '新能源ETF',       sector: '行业' },
+  { code: '512980', name: '传媒ETF',         sector: '行业' },
+  { code: '159869', name: '游戏ETF',         sector: '行业' },
+  { code: '513100', name: '纳指ETF',         sector: '跨境' },
+  { code: '513050', name: '中概互联ETF',     sector: '跨境' },
+  { code: '511880', name: '银华日利ETF',     sector: '货币' },
+];
+
+var ALL_ASSETS = STOCK_POOL.concat(ETF_POOL);
+var ASSET_MAP = {};
+ALL_ASSETS.forEach(function(a) { ASSET_MAP[a.code] = a; });
+
+// ==================== 执行日志 ====================
+var _logEntries = [];
+function strategyLog(message, type) {
+  type = type || 'info';
+  var now = new Date();
+  var time = now.toTimeString().slice(0, 8);
+  _logEntries.push({ time: time, message: message, type: type });
+  if (_logEntries.length > 100) _logEntries.shift();
+  renderStrategyLog();
+  console.log('[' + time + '] ' + message);
+}
+function renderStrategyLog() {
+  var el = document.getElementById('strategyLog');
+  if (!el) return;
+  var colors = { info: 'log-info', success: 'log-success', warn: 'log-warn', error: 'log-error' };
+  el.innerHTML = _logEntries.map(function(e) {
+    return '<div class="log-entry"><span class="log-time">[' + e.time + ']</span> <span class="' + (colors[e.type] || 'log-info') + '">' + e.message + '</span></div>';
+  }).join('');
+}
+
+// ==================== 持久化存储 ====================
+function PersistentStorage() {
+  this.storageKey = 'investment_agent_data';
+  this.backupKey = 'investment_agent_backup';
+  this.protectedKeys = [this.storageKey, this.backupKey, 'deepseek_api_key'];
+  this._initProtection();
+  this._initStorage();
+}
+PersistentStorage.prototype._initStorage = function() {
+  if (!localStorage.getItem(this.storageKey)) {
+    localStorage.setItem(this.storageKey, JSON.stringify({
+      version: '2.0', createdAt: new Date().toISOString(), lastUpdated: new Date().toISOString(),
+      config: { apiKey: '', initialCash: 200000, currentCash: 200000 },
+      history: [], performance: [], deepseekCalls: [],
+      apiStats: { totalCalls: 0, successCalls: 0, failedCalls: 0, totalTokens: 0, avgTokens: 0 },
+      userSettings: {}
+    }));
+    this._createBackup();
+  }
+  this._checkAndRestore();
+};
+PersistentStorage.prototype._initProtection = function() {
+  var self = this;
+  var origRemoveItem = Storage.prototype.removeItem;
+  var origClear = Storage.prototype.clear;
+  Storage.prototype.removeItem = function(key) {
+    if (self.protectedKeys.indexOf(key) !== -1) { console.warn('[StockForge] 阻止删除:', key); return; }
+    return origRemoveItem.call(this, key);
+  };
+  Storage.prototype.clear = function() {
+    console.warn('[StockForge] clear被拦截，受保护数据已保留');
+    var saved = {};
+    self.protectedKeys.forEach(function(k) { var v = localStorage.getItem(k); if (v) saved[k] = v; });
+    for (var i = localStorage.length - 1; i >= 0; i--) { localStorage.removeItem(localStorage.key(i)); }
+    Object.keys(saved).forEach(function(k) { localStorage.setItem(k, saved[k]); });
+  };
+  setInterval(function() { self._createBackup(); }, 5 * 60 * 1000);
+  window.addEventListener('beforeunload', function() { self._createBackup(); });
+};
+PersistentStorage.prototype._createBackup = function() {
+  var data = localStorage.getItem(this.storageKey);
+  if (data) localStorage.setItem(this.backupKey, data);
+};
+PersistentStorage.prototype._checkAndRestore = function() {
+  var main = localStorage.getItem(this.storageKey);
+  if (!main || main === 'null') {
+    var backup = localStorage.getItem(this.backupKey);
+    if (backup) { localStorage.setItem(this.storageKey, backup); console.log('[StockForge] 从备份恢复'); }
+  }
+};
+PersistentStorage.prototype.loadAll = function() {
+  try { return JSON.parse(localStorage.getItem(this.storageKey) || '{}'); } catch (e) {
+    var backup = localStorage.getItem(this.backupKey);
+    if (backup) { try { return JSON.parse(backup); } catch (e2) {} }
+    return {};
+  }
+};
+PersistentStorage.prototype.save = function(key, value) {
+  var data = this.loadAll(); data[key] = value;
+  data.lastUpdated = new Date().toISOString();
+  localStorage.setItem(this.storageKey, JSON.stringify(data));
+  this._createBackup();
+};
+PersistentStorage.prototype.load = function(key) { return this.loadAll()[key]; };
+PersistentStorage.prototype.exportAll = function() { return JSON.stringify(this.loadAll(), null, 2); };
+PersistentStorage.prototype.importAll = function(jsonStr) {
+  try { var d = JSON.parse(jsonStr); if (!d.version) throw new Error('bad'); localStorage.setItem(this.storageKey, jsonStr); this._createBackup(); return true; } catch (e) { return false; }
+};
+PersistentStorage.prototype.saveHistory = function(record) {
+  var h = this.load('history') || []; h.unshift(record); if (h.length > 100) h.pop(); this.save('history', h);
+};
+PersistentStorage.prototype.recordApiCall = function(success, tokens) {
+  var s = this.load('apiStats') || { totalCalls:0, successCalls:0, failedCalls:0, totalTokens:0, avgTokens:0 };
+  s.totalCalls++; if (success) { s.successCalls++; s.totalTokens += (tokens||0); } else { s.failedCalls++; }
+  s.avgTokens = s.successCalls > 0 ? Math.round(s.totalTokens / s.successCalls) : 0; this.save('apiStats', s);
+};
+var storage = new PersistentStorage();
+
+// ==================== DeepSeek API ====================
+function getApiKey() { return DEEPSEEK_CONFIG.apiKey || localStorage.getItem('deepseek_api_key') || ''; }
+function isRealKey() { var k = getApiKey(); return k && k.indexOf('test-key-for-development') === -1; }
+
+async function callDeepSeekAnalysis(marketData, cash, date) {
+  var apiKey = getApiKey();
+  strategyLog('DeepSeek分析开始 (Key: ' + (isRealKey() ? '真实' : '测试') + ')', 'info');
+
+  var prompt = '你是一位专业的A股投资分析师。请基于以下市场数据，给出投资建议。\n\n' +
+    '## 当前日期：' + date + '\n## 可用资金：' + cash + '元\n## 初始资金：200,000元\n\n' +
+    '## 市场数据：\n' + JSON.stringify(marketData, null, 2) + '\n\n' +
+    '## 股票池（代码 名称 行业）：\n' + STOCK_POOL.map(function(s) { return s.code + ' ' + s.name + ' (' + s.sector + ')'; }).join('\n') + '\n\n' +
+    '## ETF池（代码 名称 类型）：\n' + ETF_POOL.map(function(e) { return e.code + ' ' + e.name + ' (' + e.sector + ')'; }).join('\n') + '\n\n' +
+    '## 请严格以JSON格式输出（不要包含markdown标记）：\n' +
+    '{"analysis":"市场分析摘要（50字以内）","recommendations":[{"code":"股票或ETF代码6位","reason":"推荐理由","suggestedAmount":建议金额}],"sectors":["看好行业"],"riskLevel":"低/中/高","confidence":0.85,"marketOutlook":"总体判断30字以内"}';
+
+  try {
+    var response = await fetch(DEEPSEEK_CONFIG.baseUrl, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+      body: JSON.stringify({ model: DEEPSEEK_CONFIG.model, messages: [{ role: 'user', content: prompt }], temperature: 0.3, max_tokens: 800 })
+    });
+    if (!response.ok) { var et = await response.text(); throw new Error('HTTP ' + response.status + ': ' + et.slice(0, 200)); }
+    var data = await response.json();
+    var content = data.choices[0].message.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+    var result = JSON.parse(content);
+    storage.recordApiCall(true, data.usage ? data.usage.total_tokens : 0);
+    strategyLog('DeepSeek分析完成 ✓ 置信度: ' + ((result.confidence || 0) * 100).toFixed(0) + '%', 'success');
+    var calls = storage.load('deepseekCalls') || [];
+    calls.push({ timestamp: new Date().toISOString(), date: date, cash: cash, result: result, tokens: data.usage });
+    if (calls.length > 200) calls.splice(0, calls.length - 200);
+    storage.save('deepseekCalls', calls);
+    return result;
+  } catch (error) {
+    console.error('[DeepSeek] 失败:', error);
+    strategyLog('DeepSeek API失败: ' + error.message, 'error');
+    storage.recordApiCall(false, 0);
+    return null;
+  }
+}
+
+// ==================== 模拟市场数据 ====================
+function generateMarketNews() {
+  var templates = [
+    { text: '央行宣布定向降准0.5个百分点，释放长期资金约8000亿元', impact: 'bull', sector: '金融', tag: '利好' },
+    { text: '国务院常务会议审议通过《新能源汽车产业发展规划》', impact: 'bull', sector: '新能源', tag: '利好' },
+    { text: '发改委：将研究出台促进消费恢复扩大的一揽子政策措施', impact: 'bull', sector: '消费', tag: '利好' },
+    { text: '北向资金今日大幅净流入超120亿元，连续5日加仓A股', impact: 'bull', sector: '宽基', tag: '资金' },
+    { text: '数字经济发展部际联席会议召开，推动数据要素市场化', impact: 'bull', sector: '科技', tag: '利好' },
+    { text: '美联储维持利率不变，点阵图显示年内或降息两次', impact: 'bull', sector: '有色', tag: '宏观' },
+    { text: '医保局发布2026年医保目录调整方案，创新药有望加速纳入', impact: 'bull', sector: '医药', tag: '利好' },
+    { text: '全国多地持续高温，用电负荷创历史新高', impact: 'bull', sector: '公用事业', tag: '事件' },
+    { text: '头部白酒企业宣布提价5%-8%，行业景气度持续回升', impact: 'bull', sector: '消费', tag: '利好' },
+    { text: '房地产市场继续筑底，部分城市二手房成交量环比回升', impact: 'info', sector: '地产', tag: '观察' },
+    { text: '国际金价突破2400美元/盎司，创历史新高', impact: 'bull', sector: '有色', tag: '商品' },
+    { text: '工信部印发《人工智能赋能新型工业化行动方案》', impact: 'bull', sector: '科技', tag: '政策' },
+    { text: '证监会：研究推动将市值纳入央企国企考核评价体系', impact: 'bull', sector: '金融', tag: '政策' },
+    { text: '集采降价超预期，仿制药企业利润承压', impact: 'bear', sector: '医药', tag: '利空' },
+    { text: '美国对华芯片出口管制进一步收紧', impact: 'bear', sector: '科技', tag: '利空' },
+    { text: '欧洲央行意外加息25个基点，全球风险资产承压', impact: 'bear', sector: '宽基', tag: '宏观' },
+    { text: '地方债务化解方案推进，基建投资增速预期上调', impact: 'bull', sector: '建材', tag: '政策' },
+    { text: '光伏组件价格跌破成本线，行业产能出清加速', impact: 'bear', sector: '新能源', tag: '利空' },
+    { text: '央行开展5000亿元MLF操作，利率持平', impact: 'info', sector: '宽基', tag: '流动性' },
+    { text: '二手房挂牌量激增，部分城市房价环比继续下行', impact: 'bear', sector: '地产', tag: '利空' },
+    { text: '茅台年度股东大会：2026年营收目标增长15%', impact: 'bull', sector: '消费', tag: '个股' },
+    { text: '国际原油价格跌破70美元/桶，航空股受益', impact: 'info', sector: '公用事业', tag: '商品' },
+    { text: '券商行业并购重组提速，行业集中度有望提升', impact: 'bull', sector: '金融', tag: '利好' },
+    { text: '央行数字货币跨境支付试点扩展至20国', impact: 'bull', sector: '金融', tag: '事件' },
+    { text: '家电以旧换新补贴政策延续，龙头家电企业受益明显', impact: 'bull', sector: '家电', tag: '政策' },
+  ];
+  // Randomly pick 5-8 news items
+  var count = 5 + Math.floor(Math.random() * 4);
+  var shuffled = templates.slice().sort(function() { return Math.random() - 0.5; });
+  return shuffled.slice(0, count);
+}
+function renderMarketOverview(data) {
+  var el = document.getElementById('marketOverview');
+  var idx = data.index;
+  var sectors = data.sectors;
+  var upCls = function(v) { return v >= 0 ? 'up' : 'down'; };
+  var sign = function(v) { return v >= 0 ? '+' : ''; };
+  var topSectors = Object.entries(sectors).sort(function(a,b){ return b[1]-a[1]; }).slice(0, 4);
+  var maxS = Math.max(Math.abs(topSectors[0][1]), Math.abs(topSectors[topSectors.length-1][1]), 3);
+  el.innerHTML =
+    '<div class="mkt-idx-row">' +
+      '<div class="mkt-idx"><div class="idx-name">上证指数</div><div class="idx-price">' + idx.shanghai.toFixed(0) + '</div><div class="idx-chg ' + upCls(idx.shanghaiChange) + '">' + sign(idx.shanghaiChange) + idx.shanghaiChange.toFixed(2) + '%</div></div>' +
+      '<div class="mkt-idx"><div class="idx-name">深证成指</div><div class="idx-price">' + idx.shenzhen.toFixed(0) + '</div><div class="idx-chg ' + upCls(idx.shenzhenChange) + '">' + sign(idx.shenzhenChange) + idx.shenzhenChange.toFixed(2) + '%</div></div>' +
+      '<div class="mkt-idx"><div class="idx-name">创业板指</div><div class="idx-price">' + idx.chuangye.toFixed(0) + '</div><div class="idx-chg ' + upCls(idx.chuangyeChange) + '">' + sign(idx.chuangyeChange) + idx.chuangyeChange.toFixed(2) + '%</div></div>' +
+    '</div>' +
+    '<div class="mkt-sect-label">行业强弱</div>' +
+    topSectors.map(function(e) {
+      var pct = e[1];
+      var barColor = pct >= 0 ? 'var(--green)' : 'var(--red)';
+      var barW = Math.min(Math.abs(pct) / maxS * 100, 100);
+      return '<div class="mkt-sect-row"><span class="sect-name">' + e[0] + '</span><span class="sect-bar-wrap"><span class="sect-bar" style="width:' + barW + '%;background:' + barColor + ';"></span></span><span class="sect-val" style="color:' + (pct>=0?'var(--green)':'var(--red)') + ';">' + sign(pct) + pct.toFixed(1) + '%</span></div>';
+    }).join('');
+}
+function renderTopMovers(assets) {
+  var el = document.getElementById('topMovers');
+  var stocks = assets.filter(function(a){ return a.type === 'stock'; });
+  var gainers = stocks.slice().sort(function(a,b){ return b.changePct - a.changePct; }).slice(0, 6);
+  var sign = function(v) { return v >= 0 ? '+' : ''; };
+  el.innerHTML =
+    '<div class="mover-head"><span>🔥 异动标的</span><span style="font-size:9px;">涨跌幅</span></div>' +
+    gainers.map(function(s) {
+      var cls = s.changePct >= 0 ? 'up' : 'down';
+      return '<div class="mover-row">' +
+        '<span class="mover-code ' + (s.changePct>=0?'tag tag-stock':'') + '" style="color:' + (s.changePct>=0?'var(--cyan)':'var(--red)') + ';">' + s.code + '</span>' +
+        '<span class="mover-name">' + s.name + '</span>' +
+        '<span class="mover-price">¥' + s.price.toFixed(1) + '</span>' +
+        '<span class="mover-chg ' + cls + '">' + sign(s.changePct) + s.changePct.toFixed(2) + '%</span>' +
+      '</div>';
+    }).join('');
+}
+function renderNewsFeed(news) {
+  var el = document.getElementById('newsFeed');
+  if (!news || !news.length) { el.innerHTML = '<div class="text-xs text-muted text-center" style="padding:8px 0;">等待数据...</div>'; return; }
+  el.innerHTML = news.map(function(n) {
+    var dotClass = n.impact === 'bull' ? 'news-dot-bull' : n.impact === 'bear' ? 'news-dot-hot' : 'news-dot-info';
+    var tagClass = n.impact === 'bull' ? 'news-tag-green' : n.impact === 'bear' ? 'news-tag-red' : 'news-tag-cyan';
+    return '<div class="news-item">' +
+      '<span class="news-dot ' + dotClass + '"></span>' +
+      '<span style="flex:1;">' + n.text + '</span>' +
+      '<span class="news-tag ' + tagClass + '">' + (n.tag || n.sector) + '</span>' +
+    '</div>';
+  }).join('');
+}
+function generateMockMarketData() {
+  var sectors = ['消费', '金融', '医药', '新能源', '科技', '有色', '公用事业', '建材', '地产', '家电'];
+  var sectorTrend = {};
+  sectors.forEach(function(s) { sectorTrend[s] = parseFloat(((Math.random() - 0.4) * 5).toFixed(2)); });
+  var assets = ALL_ASSETS.map(function(a) {
+    var basePrice = 10 + Math.random() * 200;
+    var changePct = (Math.random() - 0.35) * 8;
+    return {
+      code: a.code, name: a.name, type: a.type, sector: a.sector,
+      price: parseFloat(basePrice.toFixed(2)), changePct: parseFloat(changePct.toFixed(2)),
+      volume: Math.floor(Math.random() * 100000000) + 1000000,
+      ma5: parseFloat((basePrice * (1 + (Math.random() - 0.5) * 0.06)).toFixed(2)),
+      ma20: parseFloat((basePrice * (1 + (Math.random() - 0.5) * 0.1)).toFixed(2)),
+      rsi14: parseFloat((30 + Math.random() * 40).toFixed(1)),
+      volatility20: parseFloat((1 + Math.random() * 8).toFixed(2)),
+    };
+  });
+  var news = generateMarketNews();
+  // Apply news impact to sector trends
+  news.forEach(function(n) {
+    if (n.sector && sectorTrend[n.sector] !== undefined) {
+      if (n.impact === 'bull') sectorTrend[n.sector] += (Math.random() * 1.5 + 0.5);
+      else if (n.impact === 'bear') sectorTrend[n.sector] -= (Math.random() * 1.5 + 0.5);
+    }
+  });
+  return { assets: assets, sectors: sectorTrend, news: news, index: {
+    shanghai: parseFloat((3000 + Math.random() * 500).toFixed(2)), shanghaiChange: parseFloat(((Math.random() - 0.4) * 3).toFixed(2)),
+    shenzhen: parseFloat((9000 + Math.random() * 3000).toFixed(2)), shenzhenChange: parseFloat(((Math.random() - 0.4) * 4).toFixed(2)),
+    chuangye: parseFloat((1800 + Math.random() * 800).toFixed(2)), chuangyeChange: parseFloat(((Math.random() - 0.4) * 5).toFixed(2)),
+  }};
+}
+
+// ==================== 可调节策略配置 ====================
+var STRATEGY_CONFIG = {
+  dsWeight: 40,        // DeepSeek权重 (%)
+  trendRatio: 35,      // 趋势跟随占比 (%)
+  mrRatio: 20,         // 均值回归占比 (%)
+  lvRatio: 15,         // 低波动占比 (%)
+  srRatio: 15,         // 行业轮动占比 (%)
+  edRatio: 15,         // 事件驱动占比 (%)
+  rsiOversold: 35,     // RSI超卖线
+  rsiOverbought: 70,   // RSI超买线
+  volCap: 5,           // 低波动上限
+  volMin: 5000,        // 成交量阈值(万元)
+};
+// Load saved config
+var savedCfg = storage.load('strategyConfig');
+if (savedCfg) { Object.keys(savedCfg).forEach(function(k) { STRATEGY_CONFIG[k] = savedCfg[k]; }); }
+
+function toggleConfig() {
+  var p = document.getElementById('configPanel');
+  var b = document.getElementById('btnCfg');
+  if (p.style.display === 'none') { p.style.display = 'block'; b.textContent = '🔧 收起'; syncSlidersFromConfig(); }
+  else { p.style.display = 'none'; b.textContent = '🔧 参数'; }
+}
+function syncSlidersFromConfig() {
+  var c = STRATEGY_CONFIG;
+  document.getElementById('cfgDsWeight').value = c.dsWeight;
+  document.querySelectorAll('.cfg-alloc')[0].value = c.trendRatio;
+  document.querySelectorAll('.cfg-alloc')[1].value = c.mrRatio;
+  document.querySelectorAll('.cfg-alloc')[2].value = c.lvRatio;
+  document.querySelectorAll('.cfg-alloc')[3].value = c.srRatio;
+  document.querySelectorAll('.cfg-alloc')[4].value = c.edRatio;
+  try { document.querySelectorAll('.cfg-slider')[5].value = c.rsiOversold; } catch(e) {}
+  try { document.querySelectorAll('.cfg-slider')[6].value = c.rsiOverbought; } catch(e) {}
+  try { document.querySelectorAll('.cfg-slider')[7].value = c.volCap; } catch(e) {}
+  try { document.querySelectorAll('.cfg-slider')[8].value = c.volMin; } catch(e) {}
+  updateConfigDisplay();
+}
+function updateConfig() {
+  var c = STRATEGY_CONFIG;
+  c.dsWeight = parseInt(document.getElementById('cfgDsWeight').value);
+  var allocs = document.querySelectorAll('.cfg-alloc');
+  c.trendRatio = parseInt(allocs[0].value);
+  c.mrRatio = parseInt(allocs[1].value);
+  c.lvRatio = parseInt(allocs[2].value);
+  c.srRatio = parseInt(allocs[3].value);
+  c.edRatio = parseInt(allocs[4].value);
+  // Normalize alloc ratios to sum 100
+  var sum = c.trendRatio + c.mrRatio + c.lvRatio + c.srRatio + c.edRatio;
+  if (sum !== 100) {
+    var adj = 100 / sum;
+    c.trendRatio = Math.round(c.trendRatio * adj);
+    c.mrRatio = Math.round(c.mrRatio * adj);
+    c.lvRatio = Math.round(c.lvRatio * adj);
+    c.srRatio = Math.round(c.srRatio * adj);
+    c.edRatio = 100 - c.trendRatio - c.mrRatio - c.lvRatio - c.srRatio;
+    if (c.edRatio < 0) { c.edRatio = 0; c.trendRatio = Math.min(c.trendRatio, 100 - c.mrRatio - c.lvRatio - c.srRatio); }
+  }
+  try { c.rsiOversold = parseInt(document.querySelectorAll('.cfg-slider')[5].value); } catch(e) {}
+  try { c.rsiOverbought = parseInt(document.querySelectorAll('.cfg-slider')[6].value); } catch(e) {}
+  try { c.volCap = parseFloat(document.querySelectorAll('.cfg-slider')[7].value); } catch(e) {}
+  try { c.volMin = parseInt(document.querySelectorAll('.cfg-slider')[8].value); } catch(e) {}
+  updateConfigDisplay();
+  storage.save('strategyConfig', c);
+}
+function updateConfigDisplay() {
+  var c = STRATEGY_CONFIG;
+  document.getElementById('cfgDsW').textContent = c.dsWeight + '%';
+  document.getElementById('cfgTrV').textContent = c.trendRatio + '%';
+  document.getElementById('cfgMrV').textContent = c.mrRatio + '%';
+  document.getElementById('cfgLvV').textContent = c.lvRatio + '%';
+  document.getElementById('cfgSrV').textContent = c.srRatio + '%';
+  document.getElementById('cfgEdV').textContent = c.edRatio + '%';
+  document.getElementById('cfgSum').textContent = (c.trendRatio+c.mrRatio+c.lvRatio+c.srRatio+c.edRatio) + '%';
+  try { document.getElementById('cfgRsiV').textContent = c.rsiOversold; } catch(e) {}
+  try { document.getElementById('cfgRsiOV').textContent = c.rsiOverbought; } catch(e) {}
+  try { document.getElementById('cfgVolV').textContent = c.volCap; } catch(e) {}
+  try { document.getElementById('cfgVolMV').textContent = c.volMin; } catch(e) {}
+}
+
+// ==================== 策略引擎 ====================
+var StrategyEngine = {
+  trendFollowing: function(assets, cash) {
+    var result = {};
+    var trending = assets.filter(function(a) { return a.price > a.ma5 && a.ma5 > a.ma20 && a.changePct > 0; })
+      .sort(function(a, b) { return b.changePct - a.changePct; }).slice(0, 5);
+    if (trending.length === 0) return { allocation: result, signal: '无明确趋势信号', strength: '弱' };
+    var perAsset = Math.floor(cash * 0.7 / trending.length);
+    trending.forEach(function(a) { result[a.code] = perAsset; });
+    return { allocation: result, signal: '趋势跟随：选中' + trending.length + '只标的', strength: trending.length >= 3 ? '强' : '中', topPicks: trending.slice(0, 3).map(function(a) { return a.code; }) };
+  },
+  meanReversion: function(assets, cash) {
+    var result = {};
+    var oversold = assets.filter(function(a) { return a.rsi14 < STRATEGY_CONFIG.rsiOversold && a.changePct < -1; })
+      .sort(function(a, b) { return a.rsi14 - b.rsi14; }).slice(0, 4);
+    if (oversold.length === 0) return { allocation: result, signal: '无超卖信号', strength: '弱' };
+    var perAsset = Math.floor(cash * 0.5 / oversold.length);
+    oversold.forEach(function(a) { result[a.code] = perAsset; });
+    return { allocation: result, signal: '均值回归：' + oversold.length + '只超卖标的', strength: oversold.length >= 2 ? '中' : '弱', topPicks: oversold.map(function(a) { return a.code; }) };
+  },
+  lowVolatility: function(assets, cash) {
+    var result = {};
+    var lowVol = assets.filter(function(a) { return a.volatility20 < STRATEGY_CONFIG.volCap && a.type === 'stock'; })
+      .sort(function(a, b) { return a.volatility20 - b.volatility20; }).slice(0, 5);
+    if (lowVol.length === 0) return { allocation: result, signal: '无低波动标的', strength: '弱' };
+    var perAsset = Math.floor(cash * 0.6 / lowVol.length);
+    lowVol.forEach(function(a) { result[a.code] = perAsset; });
+    return { allocation: result, signal: '低波动防御：' + lowVol.length + '只标的', strength: '中', topPicks: lowVol.slice(0, 3).map(function(a) { return a.code; }) };
+  },
+  sectorRotation: function(assets, sectors, cash) {
+    var result = {};
+    var strongSectors = Object.entries(sectors).sort(function(a, b) { return b[1] - a[1]; }).slice(0, 3).map(function(e) { return e[0]; });
+    var sectorEtfs = assets.filter(function(a) { return strongSectors.indexOf(a.sector) !== -1 && a.type === 'etf'; });
+    if (sectorEtfs.length === 0) {
+      var broadEtfs = assets.filter(function(a) { return a.sector === '宽基' && a.type === 'etf'; });
+      var perEtf = Math.floor(cash * 0.4 / Math.max(broadEtfs.length, 1));
+      broadEtfs.forEach(function(e) { result[e.code] = perEtf; });
+    } else {
+      var perEtf = Math.floor(cash * 0.4 / sectorEtfs.length);
+      sectorEtfs.forEach(function(e) { result[e.code] = perEtf; });
+    }
+    return { allocation: result, signal: '行业轮动：看好' + strongSectors.join('、'), strength: '中', sectors: strongSectors };
+  },
+  eventDriven: function(assets, cash) {
+    var result = {};
+    var eventTargets = assets.filter(function(a) { return (a.rsi14 > STRATEGY_CONFIG.rsiOverbought || a.rsi14 < STRATEGY_CONFIG.rsiOversold) && a.volume > STRATEGY_CONFIG.volMin * 10000; })
+      .sort(function(a, b) { return b.volume - a.volume; }).slice(0, 3);
+    if (eventTargets.length === 0) return { allocation: result, signal: '无事件驱动信号', strength: '弱' };
+    var perAsset = Math.floor(cash * 0.3 / eventTargets.length);
+    eventTargets.forEach(function(a) { result[a.code] = perAsset; });
+    return { allocation: result, signal: '事件驱动：' + eventTargets.length + '只标的触发', strength: '中', topPicks: eventTargets.map(function(a) { return a.code; }) };
+  },
+  adaptivePosition: function(assets, cash) {
+    var stockAssets = assets.filter(function(a) { return a.type === 'stock'; });
+    var avgVol = stockAssets.reduce(function(s, a) { return s + a.volatility20; }, 0) / Math.max(stockAssets.length, 1);
+    var ratio = avgVol < 3 ? 0.85 : avgVol < 5 ? 0.70 : avgVol < 8 ? 0.50 : 0.30;
+    return { investableCash: Math.floor(cash * ratio), reserveCash: cash - Math.floor(cash * ratio), positionRatio: ratio, signal: '波动率' + avgVol.toFixed(1) + '% 仓位' + (ratio*100).toFixed(0) + '%', marketVol: avgVol };
+  }
+};
+
+// ==================== DeepSeek增强策略 ====================
+function DeepSeekEnhancedStrategy() {
+  this.getWeights = function() {
+    var w = STRATEGY_CONFIG.dsWeight / 100;
+    return { ds: w, rule: 1 - w };
+  };
+}
+DeepSeekEnhancedStrategy.prototype.decide = async function(cash, date, marketData) {
+  var assets = marketData.assets, sectors = marketData.sectors, index = marketData.index;
+  strategyLog('运行规则策略引擎...', 'info');
+  var ruleResult = this.getRuleBasedAllocation(cash, date, marketData);
+  strategyLog('规则策略完成 ✓ (' + Object.keys(ruleResult.allocation).length + '个标的)', 'success');
+
+  strategyLog('调用DeepSeek API...', 'info');
+  var marketSummary = {
+    index: index,
+    sectorLeaders: Object.entries(sectors).sort(function(a,b){return b[1]-a[1];}).slice(0,3).map(function(e){return e[0];}),
+    avgVolatility: ruleResult.adaptive.marketVol,
+    positionRecommendation: ruleResult.adaptive.positionRatio,
+    topTrending: ruleResult.strategyResults.trend.topPicks || [],
+    topOversold: ruleResult.strategyResults.meanReversion.topPicks || [],
+  };
+  var deepseekAnalysis = await callDeepSeekAnalysis(marketSummary, cash, date);
+
+  var finalAllocation = this.mergeDecisions(ruleResult.allocation, deepseekAnalysis, cash);
+  var w = this.getWeights();
+  strategyLog('融合决策完成 ✓ (规则' + Math.round(w.rule*100) + '% + DeepSeek ' + Math.round(w.ds*100) + '%)', 'success');
+  var total = Object.values(finalAllocation).reduce(function(a,b){return a+b;}, 0);
+  strategyLog('✓ 投资建议已生成，总持仓: ¥' + total.toLocaleString(), 'success');
+
+  return { allocation: finalAllocation, ruleResult: ruleResult, deepseekAnalysis: deepseekAnalysis, strategyResults: ruleResult.strategyResults, adaptive: ruleResult.adaptive };
+};
+DeepSeekEnhancedStrategy.prototype.getRuleBasedAllocation = function(cash, date, marketData) {
+  var assets = marketData.assets, sectors = marketData.sectors;
+  var trendResult = StrategyEngine.trendFollowing(assets, cash);
+  var meanRevResult = StrategyEngine.meanReversion(assets, cash);
+  var lowVolResult = StrategyEngine.lowVolatility(assets, cash);
+  var sectorResult = StrategyEngine.sectorRotation(assets, sectors, cash);
+  var eventResult = StrategyEngine.eventDriven(assets, cash);
+  var adaptiveResult = StrategyEngine.adaptivePosition(assets, cash);
+  var strategyResults = { trend: trendResult, meanReversion: meanRevResult, lowVolatility: lowVolResult, sectorRotation: sectorResult, eventDriven: eventResult, adaptive: adaptiveResult };
+
+  var fused = {};
+  var investable = adaptiveResult.investableCash;
+  var c = STRATEGY_CONFIG;
+  var allocs = [
+    { result: trendResult, ratio: c.trendRatio / 100 },
+    { result: meanRevResult, ratio: c.mrRatio / 100 },
+    { result: lowVolResult, ratio: c.lvRatio / 100 },
+    { result: sectorResult, ratio: c.srRatio / 100 },
+    { result: eventResult, ratio: c.edRatio / 100 }
+  ];
+  allocs.forEach(function(item) {
+    var alloc = item.result.allocation;
+    var total = Object.values(alloc).reduce(function(a,b){return a+b;}, 0) || 1;
+    var budget = Math.floor(investable * item.ratio);
+    Object.keys(alloc).forEach(function(code) { fused[code] = (fused[code] || 0) + Math.floor(alloc[code] / total * budget); });
+  });
+  return { allocation: fused, strategyResults: strategyResults, adaptive: adaptiveResult };
+};
+DeepSeekEnhancedStrategy.prototype.mergeDecisions = function(ruleAllocation, deepseekAnalysis, cash) {
+  if (!deepseekAnalysis || !deepseekAnalysis.recommendations) { strategyLog('DeepSeek无有效建议，使用纯规则结果', 'warn'); return ruleAllocation; }
+  var merged = {};
+  Object.keys(ruleAllocation).forEach(function(k) { merged[k] = ruleAllocation[k]; });
+  var usedCash = Object.values(merged).reduce(function(a,b){return a+b;}, 0);
+  var remainingCash = cash - usedCash;
+  var w = this.getWeights();
+  var deepseekBudget = Math.floor(remainingCash * w.ds / w.rule);
+  strategyLog('DeepSeek融合预算: ¥' + deepseekBudget.toLocaleString(), 'info');
+  var dsRemaining = deepseekBudget;
+  for (var i = 0; i < deepseekAnalysis.recommendations.length; i++) {
+    var rec = deepseekAnalysis.recommendations[i];
+    if (dsRemaining <= 0) break;
+    var amount = Math.min(rec.suggestedAmount || 10000, dsRemaining);
+    if (amount > 0) { merged[rec.code] = (merged[rec.code] || 0) + amount; dsRemaining -= amount; strategyLog('DS推荐: ' + rec.code + ' +¥' + amount.toLocaleString(), 'info'); }
+  }
+  return merged;
+};
+var strategy = new DeepSeekEnhancedStrategy();
+
+// ==================== API端点 ====================
+async function handleInvestmentRequest(requestText) {
+  strategyLog('大赛请求: ' + requestText.slice(0, 60) + '...', 'info');
+  var cashMatch = requestText.match(/资金为(\d+)元/);
+  var dateMatch = requestText.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
+  if (!cashMatch || !dateMatch) { strategyLog('格式不匹配，返回默认', 'warn'); return { "600036": 50000, "512800": 50000, "601318": 50000 }; }
+  var cash = parseInt(cashMatch[1], 10);
+  var date = dateMatch[1] + '年' + dateMatch[2] + '月' + dateMatch[3] + '日';
+  strategyLog('解析: 资金=' + cash + ' 日期=' + date, 'info');
+  var marketData = generateMockMarketData();
+  var result = await strategy.decide(cash, date, marketData);
+  var totalInvested = Object.values(result.allocation).reduce(function(a,b){return a+b;}, 0);
+  storage.saveHistory({ id: Date.now(), timestamp: new Date().toISOString(), date: date, cash: cash, allocation: result.allocation, deepseekAnalysis: result.deepseekAnalysis, strategyResults: result.strategyResults, totalInvested: totalInvested, cashReserve: cash - totalInvested, adaptive: result.adaptive, source: 'platform' });
+  storage.save('lastDecision', { allocation: result.allocation, deepseekAnalysis: result.deepseekAnalysis, strategyResults: result.strategyResults, adaptive: result.adaptive, cash: cash, totalInvested: totalInvested, cashReserve: cash - totalInvested, date: date });
+  return result.allocation;
+}
+async function testPlatformCall() {
+  var testInput = '你目前的资金为200000元，请给出2026年6月11日的投资建议。';
+  strategyLog('🧪 模拟大赛调用...', 'info');
+  document.getElementById('btnRun').disabled = true;
+  document.getElementById('btnRun').textContent = '⏳ 处理中...';
+  try {
+    var result = await handleInvestmentRequest(testInput);
+    document.getElementById('jsonOutput').textContent = JSON.stringify(result, null, 2);
+    document.getElementById('jsonPreview').style.display = 'block';
+    updateAllUI();
+    strategyLog('模拟调用完成 ✓', 'success');
+    toast('模拟大赛调用成功', 'success');
+  } catch (e) { strategyLog('失败: ' + e.message, 'error'); toast('调用失败', 'error'); }
+  finally { document.getElementById('btnRun').disabled = false; document.getElementById('btnRun').textContent = '▶ 运行分析'; }
+}
+window.handleInvestmentRequest = handleInvestmentRequest;
+window.testPlatformCall = testPlatformCall;
+
+// ==================== UI ====================
+function toast(message, type) {
+  type = type || 'info';
+  var el = document.createElement('div');
+  el.className = 'toast toast-' + type;
+  el.textContent = message;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(function() { el.remove(); }, 2800);
+}
+function updateClock() {
+  var now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('simDate').textContent = now.getFullYear() + '-' + (now.getMonth()+1) + '-' + now.getDate();
+}
+function updateApiStatusIndicator() {
+  var dot = document.getElementById('apiDot');
+  var label = document.getElementById('apiLabel');
+  var isReal = isRealKey();
+  if (isReal) { dot.className = 'api-dot api-dot-connected animate-pulse'; label.textContent = 'API已连接'; label.style.color = 'var(--green)'; }
+  else { dot.className = 'api-dot api-dot-default animate-pulse'; label.textContent = '测试Key'; label.style.color = 'var(--amber)'; }
+}
+function updateStats() {
+  var stats = storage.load('apiStats') || {};
+  var history = storage.load('history') || [];
+  document.getElementById('statCalls').textContent = stats.totalCalls || 0;
+  document.getElementById('statSuccess').textContent = (stats.totalCalls > 0 ? Math.round(stats.successCalls / stats.totalCalls * 100) : 0) + '%';
+  document.getElementById('statTokens').textContent = stats.avgTokens || 0;
+  document.getElementById('statDecisions').textContent = history.length;
+  document.getElementById('topCash').textContent = '200,000';
+}
+function updateHistoryList() {
+  var history = storage.load('history') || [];
+  var container = document.getElementById('historyList');
+  if (history.length === 0) { container.innerHTML = '<div class="empty-state">暂无历史记录</div>'; return; }
+  container.innerHTML = history.slice(0, 15).map(function(r) {
+    var items = Object.entries(r.allocation || {}).slice(0, 6).map(function(e) {
+      var a = ASSET_MAP[e[0]];
+      return '<span class="' + (a && a.type === 'etf' ? 'tag tag-etf' : 'tag tag-stock') + '" style="font-size:10px;">' + e[0] + ' ¥' + (e[1]/10000).toFixed(0) + '万</span>';
+    }).join('');
+    var ai = r.deepseekAnalysis ? '<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-size:10px;color:var(--muted);">🤖 ' + (r.deepseekAnalysis.analysis || '') + '</div>' : '';
+    return '<div class="hist-item">' +
+      '<div class="flex-between"><span style="color:var(--muted);">' + r.date + '</span><span>持仓 ¥' + (r.totalInvested||0).toLocaleString() + '</span><span style="color:var(--muted);">现金 ¥' + (r.cashReserve||0).toLocaleString() + '</span></div>' +
+      '<div class="flex-wrap" style="margin-top:5px;gap:4px;">' + items + '</div>' + ai + '</div>';
+  }).join('');
+  if (history.length > 15) container.innerHTML += '<div class="text-xs text-muted text-center" style="padding:4px;">+ ' + (history.length - 15) + ' 条</div>';
+}
+function renderAllocation(allocation, record) {
+  var container = document.getElementById('allocationResult');
+  var summary = document.getElementById('allocationSummary');
+  var preview = document.getElementById('jsonPreview');
+  var btnCopy = document.getElementById('btnCopyAlloc');
+  if (!allocation || Object.keys(allocation).length === 0) {
+    container.innerHTML = '<div class="empty-state">尚未生成投资建议</div>';
+    summary.style.display = 'none'; preview.style.display = 'none'; btnCopy.style.display = 'none'; return;
+  }
+  var totalInvested = Object.values(allocation).reduce(function(a,b){return a+b;}, 0);
+  var cash = record ? (record.cash || 200000) : 200000;
+
+  container.innerHTML = Object.entries(allocation).sort(function(a,b){return b[1]-a[1];}).map(function(e) {
+    var code = e[0], amt = e[1], asset = ASSET_MAP[code];
+    var cashPct = cash > 0 ? (amt / cash * 100).toFixed(1) : 0;
+    return '<div class="allocation-row">' +
+      '<span class="code ' + (asset && asset.type === 'etf' ? 'tag tag-etf' : 'tag tag-stock') + '">' + code + '</span>' +
+      '<span class="name" style="font-size:11px;">' + (asset ? asset.name : '?') + '</span>' +
+      '<span style="font-size:10px;color:var(--muted);width:42px;">' + (asset ? asset.sector : '') + '</span>' +
+      '<div class="bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:' + cashPct + '%;background:linear-gradient(90deg,var(--cyan),var(--purple));"></div></div></div>' +
+      '<span class="highlight font-mono" style="width:80px;text-align:right;font-size:11px;">¥' + amt.toLocaleString() + '</span>' +
+      '</div>';
+  }).join('');
+
+  document.getElementById('totalInvested').textContent = '¥' + totalInvested.toLocaleString();
+  document.getElementById('cashReserve').textContent = '¥' + (cash - totalInvested).toLocaleString();
+  document.getElementById('usageRate').textContent = (totalInvested / cash * 100).toFixed(0) + '%';
+  document.getElementById('usageRate2').textContent = (totalInvested / cash * 100).toFixed(0) + '%';
+  document.getElementById('usageBar').style.width = (totalInvested / cash * 100).toFixed(0) + '%';
+  document.getElementById('topCash').textContent = cash.toLocaleString();
+  summary.style.display = 'flex'; btnCopy.style.display = 'inline-flex';
+
+  var jsonObj = {};
+  Object.entries(allocation).forEach(function(e) { jsonObj[e[0]] = e[1]; });
+  document.getElementById('jsonOutput').textContent = JSON.stringify(jsonObj, null, 2);
+  preview.style.display = 'block';
+}
+function renderStrategyStatus(strategyResults, adaptive) {
+  var el = document.getElementById('strategyStatus');
+  if (!strategyResults) { el.innerHTML = '<div class="text-xs text-muted" style="padding:8px 0;">等待运行...</div>'; return; }
+  var names = { trend: '📈 趋势跟随', meanReversion: '🔄 均值回归', lowVolatility: '🛡 低波动防御', sectorRotation: '🏭 行业轮动', eventDriven: '⚡ 事件驱动' };
+  var html = '';
+  Object.keys(names).forEach(function(key) {
+    var r = strategyResults[key]; if (!r) return;
+    var sc = r.strength === '强' ? 'var(--green)' : r.strength === '中' ? 'var(--amber)' : 'var(--muted)';
+    html += '<div class="strat-row"><span>' + names[key] + '</span><span style="font-size:11px;color:var(--muted);">' + r.signal + '</span><span style="color:' + sc + ';font-weight:600;font-size:11px;">' + r.strength + '</span></div>';
+  });
+  if (adaptive) {
+    html += '<div class="strat-row" style="border-top:1px solid var(--border);margin-top:4px;padding-top:8px;"><span>⚡ 波动率自适应</span><span style="font-size:11px;color:var(--muted);">' + adaptive.signal + '</span><span style="color:var(--cyan);font-weight:600;font-size:11px;">仓位' + (adaptive.positionRatio*100).toFixed(0) + '%</span></div>';
+  }
+  el.innerHTML = html;
+}
+function renderSignalPanel(strategyResults) {
+  var el = document.getElementById('signalPanel');
+  if (!strategyResults) { el.innerHTML = '<div class="text-xs text-muted text-center" style="padding:16px;">等待策略信号...</div>'; return; }
+  var allCodes = new Set();
+  Object.values(strategyResults).forEach(function(r) { if (r && r.topPicks) r.topPicks.forEach(function(c) { allCodes.add(c); }); });
+  if (allCodes.size === 0) { el.innerHTML = '<div class="text-xs text-muted text-center" style="padding:16px;">当前无显著信号</div>'; return; }
+  el.innerHTML = Array.from(allCodes).map(function(code) {
+    var asset = ASSET_MAP[code], strategies = [];
+    if (strategyResults.trend && strategyResults.trend.topPicks && strategyResults.trend.topPicks.indexOf(code) !== -1) strategies.push('趋势');
+    if (strategyResults.meanReversion && strategyResults.meanReversion.topPicks && strategyResults.meanReversion.topPicks.indexOf(code) !== -1) strategies.push('回归');
+    if (strategyResults.lowVolatility && strategyResults.lowVolatility.topPicks && strategyResults.lowVolatility.topPicks.indexOf(code) !== -1) strategies.push('低波');
+    if (strategyResults.eventDriven && strategyResults.eventDriven.topPicks && strategyResults.eventDriven.topPicks.indexOf(code) !== -1) strategies.push('事件');
+    var icon = strategies.length >= 2 ? '🟢' : '🟡';
+    return '<div class="signal-row"><span>' + icon + '</span><span class="' + (asset && asset.type === 'etf' ? 'tag tag-etf' : 'tag tag-stock') + '">' + code + '</span><span style="font-size:11px;">' + (asset ? asset.name : '?') + '</span><span style="font-size:10px;color:var(--muted);">' + (asset ? asset.sector : '') + '</span><span class="flex-wrap" style="margin-left:auto;gap:3px;">' + strategies.map(function(s) { return '<span class="badge badge-cyan" style="font-size:10px;">' + s + '</span>'; }).join('') + '</span></div>';
+  }).join('');
+}
+function renderAIAnalysis(deepseekAnalysis) {
+  var c = document.getElementById('aiAnalysis');
+  if (!deepseekAnalysis) { c.innerHTML = '<div class="empty-state">等待 AI 分析结果...</div>'; return; }
+  var rc = deepseekAnalysis.riskLevel === '高' ? 'risk-high' : deepseekAnalysis.riskLevel === '中' ? 'risk-mid' : 'risk-low';
+  var rb = rc === 'risk-low' ? 'badge-green' : rc === 'risk-mid' ? 'badge-amber' : 'badge-red';
+  c.innerHTML = '<div>' +
+    '<div style="font-size:14px;font-weight:600;line-height:1.4;margin-bottom:8px;">📝 ' + (deepseekAnalysis.analysis || '无分析') + '</div>' +
+    '<div style="margin-bottom:8px;font-size:12px;color:var(--muted);">' + (deepseekAnalysis.marketOutlook || '') + '</div>' +
+    '<div class="flex-wrap gap-2" style="margin-bottom:8px;">' +
+      '<span class="badge ' + rb + '">风险: ' + (deepseekAnalysis.riskLevel || '?') + '</span>' +
+      '<span class="badge badge-purple">置信 ' + ((deepseekAnalysis.confidence || 0) * 100).toFixed(0) + '%</span>' +
+      (deepseekAnalysis.sectors || []).map(function(s) { return '<span class="badge badge-cyan">' + s + '</span>'; }).join('') +
+    '</div>' +
+    (deepseekAnalysis.recommendations || []).map(function(r) {
+      return '<div class="ai-rec-card">' +
+        '<span class="highlight">' + r.code + '</span><span style="color:var(--muted);"> ' + (r.reason || '') + '</span>' +
+        '<span style="float:right;color:var(--green);font-weight:600;">¥' + (r.suggestedAmount || 0).toLocaleString() + '</span></div>';
+    }).join('') + '</div>';
+}
+
+// ==================== 主运行 ====================
+async function runAllStrategies() {
+  var btn = document.getElementById('btnRun');
+  btn.disabled = true; btn.textContent = '⏳ 分析中...';
+  _logEntries = [];
+  strategyLog('🚀 策略分析启动', 'info');
+  strategyLog('API: ' + (isRealKey() ? '真实Key' : '测试Key'), 'info');
+  var cash = 200000;
+  var now = new Date();
+  var date = now.getFullYear() + '年' + (now.getMonth()+1) + '月' + now.getDate() + '日';
+  try {
+    var marketData = generateMockMarketData();
+    renderNewsFeed(marketData.news);
+    renderTopMovers(marketData.assets);
+    renderMarketOverview(marketData);
+    strategyLog('市场数据+快讯生成完成 (' + marketData.news.length + '条新闻)', 'info');
+    var result = await strategy.decide(cash, date, marketData);
+    var totalInvested = Object.values(result.allocation).reduce(function(a,b){return a+b;}, 0);
+    var record = { id: Date.now(), timestamp: new Date().toISOString(), date: date, cash: cash, allocation: result.allocation, deepseekAnalysis: result.deepseekAnalysis, strategyResults: result.strategyResults, totalInvested: totalInvested, cashReserve: cash - totalInvested, adaptive: result.adaptive };
+    storage.saveHistory(record);
+    storage.save('lastDecision', record);
+    renderAllocation(result.allocation, record);
+    renderStrategyStatus(result.strategyResults, result.adaptive);
+    renderSignalPanel(result.strategyResults);
+    renderAIAnalysis(result.deepseekAnalysis);
+    updateStats(); updateHistoryList();
+    strategyLog('✅ 完成', 'success');
+    toast('投资分析完成', 'success');
+  } catch (error) {
+    console.error(error); strategyLog('❌ ' + error.message, 'error'); toast('分析失败: ' + error.message, 'error');
+  } finally { btn.disabled = false; btn.textContent = '▶ 运行分析'; }
+}
+
+// ==================== 导入导出 ====================
+function exportAllData() {
+  var b = new Blob([storage.exportAll()], { type: 'application/json' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(b);
+  a.download = '股弈_StockForge_backup_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click(); URL.revokeObjectURL(a.href); toast('已导出', 'success');
+}
+function importAllData(event) {
+  var f = event.target.files[0]; if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function(e) { toast(storage.importAll(e.target.result) ? '导入成功' : '格式无效', storage.importAll(e.target.result) ? 'success' : 'error'); if (storage.importAll(e.target.result)) refreshAllUI(); };
+  reader.readAsText(f); event.target.value = '';
+}
+function exportHistoryCSV() {
+  var h = storage.load('history') || []; if (!h.length) { toast('无记录', 'error'); return; }
+  var csv = '﻿日期,资金,持仓,现金,配置,AI分析\n';
+  h.forEach(function(r) { csv += r.date + ',' + r.cash + ',' + r.totalInvested + ',' + r.cashReserve + ',"' + Object.entries(r.allocation||{}).map(function(e){return e[0]+':'+e[1];}).join(';') + '","' + (r.deepseekAnalysis ? r.deepseekAnalysis.analysis : '') + '"\n'; });
+  var b = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'history_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click(); URL.revokeObjectURL(a.href); toast('CSV已导出', 'success');
+}
+function clearHistory() {
+  if (!confirm('确定清空全部历史？不可撤销。')) return;
+  storage.save('history', []); storage.save('deepseekCalls', []);
+  storage.save('apiStats', { totalCalls:0, successCalls:0, failedCalls:0, totalTokens:0, avgTokens:0 });
+  storage.save('lastDecision', null); updateHistoryList(); updateStats();
+  document.getElementById('allocationResult').innerHTML = '<div class="text-xs text-muted text-center" style="padding:24px 0;color:var(--muted);font-size:12px;">尚未生成投资建议</div>';
+  document.getElementById('allocationSummary').style.display = 'none';
+  document.getElementById('jsonPreview').style.display = 'none';
+  document.getElementById('btnCopyAlloc').style.display = 'none';
+  ['aiAnalysis','signalPanel'].forEach(function(id) { document.getElementById(id).innerHTML = '<div class="text-xs text-muted text-center" style="padding:16px;">等待中...</div>'; });
+  document.getElementById('strategyStatus').innerHTML = '<div class="text-xs text-muted">等待运行...</div>';
+  _logEntries = []; renderStrategyLog(); toast('已清空', 'info');
+}
+function copyAllocationJson() {
+  var ld = storage.load('lastDecision');
+  if (!ld || !ld.allocation) { toast('无数据', 'error'); return; }
+  var json = JSON.stringify(ld.allocation, null, 2);
+  navigator.clipboard.writeText(json).then(function(){toast('已复制','success');}).catch(function(){
+    var ta = document.createElement('textarea'); ta.value = json; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); toast('已复制','success');
+  });
+}
+function updateAllUI() {
+  updateStats(); updateHistoryList();
+  var ld = storage.load('lastDecision');
+  if (ld && ld.allocation) { renderAllocation(ld.allocation, ld); renderStrategyStatus(ld.strategyResults, ld.adaptive); renderSignalPanel(ld.strategyResults); renderAIAnalysis(ld.deepseekAnalysis); }
+}
+
+// ==================== 初始化 ====================
+function refreshAllUI() {
+  updateApiStatusIndicator(); updateStats(); updateHistoryList();
+  var ld = storage.load('lastDecision');
+  if (ld && ld.allocation) { renderAllocation(ld.allocation, ld); renderStrategyStatus(ld.strategyResults, ld.adaptive); renderSignalPanel(ld.strategyResults); renderAIAnalysis(ld.deepseekAnalysis); }
+}
+document.addEventListener('DOMContentLoaded', function() {
+  updateClock(); setInterval(updateClock, 1000); refreshAllUI(); renderStrategyLog();
+  var initMkt = generateMockMarketData();
+  renderNewsFeed(initMkt.news);
+  renderTopMovers(initMkt.assets);
+  renderMarketOverview(initMkt);
+  console.log('🤖 StockForge v3.2 就绪');
+  console.log('🔑 ' + (isRealKey() ? '真实Key' : '测试Key'));
+  strategyLog('🤖 股弈 StockForge v3.2 就绪', 'success');
+  strategyLog('🔑 API: ' + (isRealKey() ? '真实Key' : '测试Key'), 'info');
+  strategyLog('🛡 存储保护已激活', 'info');
+});
+window.investmentAdvice = async function(cash, year, month, day) {
+  var marketData = generateMockMarketData();
+  var result = await strategy.decide(cash, year+'年'+month+'月'+day+'日', marketData);
+  var out = {};
+  Object.entries(result.allocation).forEach(function(e) { out[e[0]] = e[1]; });
+  return out;
+};
+</script>
+</body>
+</html>

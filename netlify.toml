@@ -1,0 +1,17 @@
+[build]
+  command = "sed -i 's/__DEEPSEEK_API_KEY__/$VITE_DEEPSEEK_KEY/g' AI4Value智能体投资系统.html && echo 'Key injected'"
+  publish = "."
+
+[build.environment]
+  VITE_DEEPSEEK_KEY = "sk-a1a2a58cd156418eb0ad77edc6277829"
+
+[[redirects]]
+  from = "/*"
+  to = "/AI4Value智能体投资系统.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=0, must-revalidate"
